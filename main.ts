@@ -8,7 +8,7 @@
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildDossier } from './vendor/makefun-game.ts';
 
@@ -23,10 +23,15 @@ for (const needed of ['game', 'screenshots']) {
   }
 }
 
+// The grader refuses any output name that does not start with a letter,
+// a digit or _ — so never copy dotfiles (e.g. screenshots/.gitkeep) into
+// /output, even though they are harmless in the repository itself.
+const skipDotfiles = (src: string) => !basename(src).startsWith('.');
+
 mkdirSync(out, { recursive: true });
-cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
+cpSync(join(here, 'game'), join(out, 'game'), { recursive: true, filter: skipDotfiles });
 mkdirSync(join(out, 'screenshots'), { recursive: true });
-if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
+if (existsSync(join(here, 'screenshots'))) cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true, filter: skipDotfiles });
 
 // The scorer's own caps (reference/gate.json): only text_max_bytes shapes the
 // bytes; the others refuse an entry the scorer would refuse (more than 4
